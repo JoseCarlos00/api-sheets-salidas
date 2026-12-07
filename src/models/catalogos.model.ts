@@ -3,7 +3,7 @@ export type Estatus = 'Activo' | 'Inactivo';
 export interface Chofer {
 	id: string;
 	nombre: string;
-	tipo: 'Locales' | 'Foraneas';
+	tipo: 'Local' | 'Foranea';
 	estatus: Estatus;
 }
 

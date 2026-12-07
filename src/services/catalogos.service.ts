@@ -44,8 +44,8 @@ export async function getCatalogos(): Promise<CatalogosResponse> {
 
 	const choferes: Chofer[] = populatedRows(choferRows).map((row) => {
 		const tipo = cell(row, 2, 'CHOFERES');
-		if (tipo !== 'Locales' && tipo !== 'Foraneas') {
-			throw new AppError(500, 'INVALID_SHEET_DATA', 'El tipo de un chofer debe ser Locales o Foraneas.');
+		if (tipo !== 'Local' && tipo !== 'Foranea') {
+			throw new AppError(500, 'INVALID_SHEET_DATA', 'El tipo de un chofer debe ser Local o Foranea.');
 		}
 		return {
 			id: cell(row, 0, 'CHOFERES'),
