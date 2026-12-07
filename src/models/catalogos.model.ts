@@ -19,15 +19,15 @@ export interface Tienda {
 	estatus: Estatus;
 }
 
+export interface Camion {
+	id: string;
+	nombre: string;
+	estatus: Estatus;
+}
+
 export interface CatalogosResponse {
 	choferes: Chofer[];
 	transportistas: Transportista[];
 	tiendas: Tienda[];
 	camiones: Camion[];
-}
-
-export interface Camion {
-	id: string;
-	nombre: string;
-	estatus: Estatus;
 }
