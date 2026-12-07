@@ -44,6 +44,7 @@ export async function getCatalogos(): Promise<CatalogosResponse> {
 
 	const choferes: Chofer[] = populatedRows(choferRows).map((row) => {
 		const tipo = cell(row, 2, 'CHOFERES');
+		
 		if (tipo !== 'Local' && tipo !== 'Foranea') {
 			throw new AppError(500, 'INVALID_SHEET_DATA', 'El tipo de un chofer debe ser Local o Foranea.');
 		}
@@ -61,11 +62,21 @@ export async function getCatalogos(): Promise<CatalogosResponse> {
 		estatus: activeStatus(cell(row, 2, 'TRANSPORTISTAS'), 'TRANSPORTISTAS'),
 	}));
 
-	const tiendas: Tienda[] = populatedRows(tiendaRows).map((row) => ({
-		clave: cell(row, 0, 'TIENDAS'),
-		nombre: cell(row, 1, 'TIENDAS'),
-		estatus: activeStatus(cell(row, 2, 'TIENDAS'), 'TIENDAS'),
-	}));
+	
+	const tiendas: Tienda[] = populatedRows(tiendaRows).map((row) => {
+		const tipo = cell(row, 2, 'TIENDAS');
+
+		if (tipo !== 'Local' && tipo !== 'Foranea') {
+			throw new AppError(500, 'INVALID_SHEET_DATA', 'El tipo de una tienda debe ser Local o Foranea.');
+		}
+
+		return {
+			clave: cell(row, 0, 'TIENDAS'),
+			nombre: cell(row, 1, 'TIENDAS'),
+			tipo,
+			estatus: activeStatus(cell(row, 3, 'TIENDAS'), 'TIENDAS'),
+		}
+	});
 
 	const camiones: Camion[] = populatedRows(camionRows).map((row) => ({
 		id: cell(row, 0, 'CAMIONES'),

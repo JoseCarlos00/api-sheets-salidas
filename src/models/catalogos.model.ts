@@ -1,9 +1,13 @@
 export type Estatus = 'Activo' | 'Inactivo';
 
+type TipoChofer = 'Local' | 'Foranea';
+type TypeTienda = 'Local' | 'Foranea';
+
+
 export interface Chofer {
 	id: string;
 	nombre: string;
-	tipo: 'Local' | 'Foranea';
+	tipo: TipoChofer;
 	estatus: Estatus;
 }
 
@@ -16,6 +20,7 @@ export interface Transportista {
 export interface Tienda {
 	clave: string;
 	nombre: string;
+	tipo: TypeTienda;
 	estatus: Estatus;
 }
 

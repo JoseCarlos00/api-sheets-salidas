@@ -9,9 +9,7 @@ import { authenticateApiToken } from './src/middleware/auth.js';
 import { apiErrorHandler } from './src/middleware/apiError.js';
 
 
-// Definir la ruta de estáticos una sola vez para evitar inconsistencias
-const relativePath = config.NODE_ENV === 'production' ? '../..' : '..';
-const frontendPath = path.join(__dirname, relativePath, 'public');
+const frontendPath = path.join(__dirname, '/public');
 
 /**
  * Configura y devuelve una instancia de la aplicación Express.
@@ -46,7 +44,8 @@ app.use('/status', (_, res) => {
 	res.status(200).json({ status: 'ACTIVE' });
 });
 
-app.use('/api/v1', authenticateApiToken, apiRouter);
+// app.use('/api/v1', authenticateApiToken, apiRouter);
+app.use('/api/v1', apiRouter);
 
 app.use('/api', (_req, res) => {
 	res.status(404).json({

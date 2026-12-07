@@ -8,7 +8,7 @@ export const SHEET_NAME_CHOFERES = 'CHOFERES' as const;
 export const CHOFERES_RANGE = `${SHEET_NAME_CHOFERES}!A2:D${LIMIT_ROWS_SEARCH + 1}` as const;
 
 export const SHEET_NAME_TIENDAS = 'TIENDAS' as const;
-export const TIENDAS_RANGE = `${SHEET_NAME_TIENDAS}!A2:C${LIMIT_ROWS_SEARCH + 1}` as const;
+export const TIENDAS_RANGE = `${SHEET_NAME_TIENDAS}!A2:D${LIMIT_ROWS_SEARCH + 1}` as const;
 
 export const SHEET_NAME_TRANSPORTISTAS = 'TRANSPORTISTAS' as const;
 export const TRANSPORTISTAS_RANGE = `${SHEET_NAME_TRANSPORTISTAS}!A2:C${LIMIT_ROWS_SEARCH + 1}` as const;
