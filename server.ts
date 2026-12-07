@@ -4,15 +4,9 @@ import path from 'path';
 import cors from 'cors';
 
 import { config, __dirname } from './src/config/config.js';
-
-
-// Import Middlewares
-
-
-// Import Routes
-// import authApiRoutes from './src/api/auth.route.js';
-
-// import { loadZonesFromFile } from './src/services/zoneResolver.js';
+import apiRouter from './src/routes/api.routes.js';
+import { authenticateApiToken } from './src/middleware/auth.js';
+import { apiErrorHandler } from './src/middleware/apiError.js';
 
 
 // Definir la ruta de estáticos una sola vez para evitar inconsistencias
@@ -28,8 +22,6 @@ function configureApp(): express.Application {
 	
 	app.use(cors());
 	app.use(express.json());
-
-	app.use(express.static(frontendPath));
 
 	app.use((req, _res, next) => {
 		console.log(`Request: ${req.method} ${req.originalUrl}`, { ip: req.ip });
@@ -49,11 +41,22 @@ const app = configureApp();
 const server = http.createServer(app);
 
 
-
 // Routes
 app.use('/status', (_, res) => {
 	res.status(200).json({ status: 'ACTIVE' });
 });
+
+app.use('/api/v1', authenticateApiToken, apiRouter);
+
+app.use('/api', (_req, res) => {
+	res.status(404).json({
+		success: false,
+		error: { code: 'NOT_FOUND', message: 'La ruta solicitada no existe.' },
+	});
+});
+
+app.use(apiErrorHandler);
+app.use(express.static(frontendPath));
 
 app.get('/*path', (_, res) => {
 	res.sendFile(path.join(frontendPath, 'index.html'));
