@@ -19,10 +19,6 @@ function getOptionalEnvVar(key: string, defaultValue: string): string {
 }
 
 export const config = {
-  JWT_SECRET: getEnvVar('JWT_SECRET'),
-  JWT_REFRESH_SECRET: getEnvVar('JWT_REFRESH_SECRET'),
-  ACCESS_TOKEN_EXPIRE: getEnvVar('ACCESS_TOKEN_EXPIRE'),
-  REFRESH_TOKEN_EXPIRE: getEnvVar('REFRESH_TOKEN_EXPIRE'),
   PORT: parseInt(getOptionalEnvVar('PORT', '3000'), 10),
   CORS_ORIGIN: getOptionalEnvVar('CORS_ORIGIN', '*'),
   API_SECRET_TOKEN: getEnvVar('API_SECRET_TOKEN'),
@@ -49,7 +45,7 @@ export const __dirname = path.dirname(__filename);
 // Determina cuántos niveles subir basado en el entorno.
 const relativePath = config.NODE_ENV === 'production' ? '../../' : '../';
 
-const serviceAccountPath = path.resolve(__dirname, relativePath, 'data', 'service-account.json');
+const serviceAccountPath = path.resolve(__dirname, '../../', 'data', 'service-account.json');
 
 let serviceAccountData: ServiceAccount;
 try {
