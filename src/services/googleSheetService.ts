@@ -1,6 +1,7 @@
 import { google } from 'googleapis';
 import { SERVICE_ACCOUNT } from '../config/config.js';
-import { CRITICAL_MAPPING_RANGE, METADATA_RANGE, SPREAD_SHEET_ID, IP_COLUMN, ANDROID_ID_COLUMN } from '../constants.js';
+import { SPREAD_SHEET_ID } from '../constants.js';
+import { AppError } from '../errors/appError.js';
 
 const sheetsAuth = new google.auth.JWT(SERVICE_ACCOUNT.client_email, undefined, SERVICE_ACCOUNT.private_key, [
 	'https://www.googleapis.com/auth/spreadsheets',
@@ -9,104 +10,88 @@ const sheetsAuth = new google.auth.JWT(SERVICE_ACCOUNT.client_email, undefined, 
 const sheets = google.sheets({ version: 'v4', auth: sheetsAuth });
 
 export async function fetchGoogleSheetRange(range: string): Promise<string[][]> {
-	const result = await sheets.spreadsheets.values.get({
-		spreadsheetId: SPREAD_SHEET_ID,
-		range,
-	});
-
-	return result.data.values || [];
-}
-
-/**
- * Obtiene todos los datos críticos de mapeo de la hoja.
- * @returns Promesa con los valores de la hoja.
- */
-export async function getCriticalMappingData(spreadsheetId: string) {
-	const result = await sheets.spreadsheets.values.get({
-		spreadsheetId: spreadsheetId,
-		range: CRITICAL_MAPPING_RANGE,
-	});
-
-	// Retorna los valores o un array vacío si no hay datos
-	return result.data.values || [];
-}
-
-/**
- * Obtiene el timestamp de la celda de metadatos.
- * @returns Promesa con el valor del timestamp como string.
- */
-export async function getMetadataTimestamp(spreadsheetId: string): Promise<string | undefined> {
-	const result = await sheets.spreadsheets.values.get({
-		spreadsheetId: spreadsheetId,
-		range: METADATA_RANGE,
-	});
-	// El resultado es un array de arrays, tomamos el primer valor
-	return result.data.values?.[0]?.[0];
-}
-
-/**
- * Busca la fila de un dispositivo por su IP Fija.
- * @param ipAddress La IP a buscar.
- * @returns El índice de la fila basado en 1, o null si no se encuentra.
- */
-export async function findRowIndexByIp(spreadsheetId: string, ipAddress: string): Promise<number | null> {
 	try {
 		const result = await sheets.spreadsheets.values.get({
-			spreadsheetId: spreadsheetId,
-			range: IP_COLUMN,
+			spreadsheetId: SPREAD_SHEET_ID,
+			range,
 		});
 
-		const rows = result.data.values || [];
-
-		const headerOffset = 0;
-
-		for (let i = 0; i < rows.length; i++) {
-			const row = rows[i];
-			if (row[0] === ipAddress) {
-				return i + headerOffset;
-			}
-		}
-		return null;
+		return (result.data.values || []) as string[][];
 	} catch (error) {
-		console.error(`Error al buscar el índice por IP: ${error}`);
-		throw new Error(`Error al buscar el índice por IP.`);
+		console.error(`Error al leer Google Sheets (${range}):`, error);
+		throw new AppError(503, 'SHEETS_UNAVAILABLE', 'Google Sheets no está disponible.');
 	}
 }
 
-/**
- * Función principal para actualizar el androidId de un dispositivo por su IP.
- * @param ipAddress La IP Fija que identifica la fila a actualizar.
- * @param androidId El nuevo ID único del dispositivo.
- * @returns true si tiene éxito.
- */
-export async function updateAndroidIdInSheets(
-	rowIndex: string,
-	ipAddress: string,
-	androidId: string,
-): Promise<boolean> {
-	if (rowIndex === null) {
-		console.warn(`No se puede actualizar: IP Fija ${ipAddress} no encontrada.`);
-		return false;
+export async function appendGoogleSheetRow(range: string, values: string[]): Promise<void> {
+	try {
+		await sheets.spreadsheets.values.append({
+			spreadsheetId: SPREAD_SHEET_ID,
+			range,
+			valueInputOption: 'USER_ENTERED',
+			insertDataOption: 'INSERT_ROWS',
+			requestBody: { values: [values] },
+		});
+	} catch (error) {
+		console.error(`Error al agregar una fila a Google Sheets (${range}):`, error);
+		throw new AppError(503, 'SHEETS_UNAVAILABLE', 'No se pudo guardar el registro en Google Sheets.');
+	}
+}
+
+function normalizeHeader(value: string): string {
+	return value
+		.normalize('NFD')
+		.replace(/[\u0300-\u036f]/g, '')
+		.trim()
+		.toLocaleUpperCase('es-MX');
+}
+
+export async function getValidatedSheetHeaders(
+	sheetName: string,
+	requiredHeaders: string[],
+): Promise<string[]> {
+	const headers = (await fetchGoogleSheetRange(`${sheetName}!A1:AZ1`))[0] ?? [];
+	const normalizedHeaders = headers.map(normalizeHeader);
+	const missingHeaders = requiredHeaders.filter((header) => !normalizedHeaders.includes(normalizeHeader(header)));
+
+	if (missingHeaders.length > 0) {
+		throw new AppError(500, 'INVALID_SHEET_HEADERS', `Faltan encabezados en la hoja ${sheetName}.`, {
+			missing: missingHeaders,
+		});
 	}
 
-	// Calculamos el rango de la celda a actualizar: [Hoja]![Columna_ID_Android][Número_de_Fila]
-	const rangeToUpdate = `${ANDROID_ID_COLUMN}${rowIndex}`; // Ej: 'RF!J5'
+	const duplicateHeaders = normalizedHeaders.filter(
+		(header, index) => header && normalizedHeaders.indexOf(header) !== index,
+	);
+	if (duplicateHeaders.length > 0) {
+		throw new AppError(500, 'INVALID_SHEET_HEADERS', `Hay encabezados duplicados en la hoja ${sheetName}.`);
+	}
 
+	return headers;
+}
+
+export async function appendGoogleSheetRowByHeader(
+	sheetName: string,
+	headers: string[],
+	valuesByHeader: Record<string, string>,
+): Promise<void> {
+	const normalizedValues = new Map(
+		Object.entries(valuesByHeader).map(([header, value]) => [normalizeHeader(header), value]),
+	);
+	const values = headers.map((header) => normalizedValues.get(normalizeHeader(header)) ?? '');
+	await appendGoogleSheetRow(`${sheetName}!A:AZ`, values);
+}
+
+export async function updateGoogleSheetCell(range: string, value: string): Promise<void> {
 	try {
 		await sheets.spreadsheets.values.update({
 			spreadsheetId: SPREAD_SHEET_ID,
-			range: rangeToUpdate,
+			range,
 			valueInputOption: 'USER_ENTERED',
-			requestBody: {
-				values: [
-					[androidId], // El valor a escribir
-				],
-			},
+			requestBody: { values: [[value]] },
 		});
-		console.info(`androidId actualizado para ${ipAddress} en la fila ${rangeToUpdate}.`);
-		return true;
 	} catch (error) {
-		console.error(`Error al escribir androidId para ${ipAddress}: ${error}`);
-		return false;
+		console.error(`Error al actualizar Google Sheets (${range}):`, error);
+		throw new AppError(503, 'SHEETS_UNAVAILABLE', 'No se pudo actualizar el folio en Google Sheets.');
 	}
 }
