@@ -14,6 +14,7 @@ function objectValue(value: unknown, field: string): JsonRecord {
 
 function stringValue(record: JsonRecord, field: string, allowEmpty = false): string {
 	const value = record[field];
+	
 	if (typeof value !== 'string' || (!allowEmpty && !value.trim())) {
 		throw new AppError(400, 'VALIDATION_ERROR', `El campo ${field} debe ser texto${allowEmpty ? '' : ' no vacío'}.`, {
 			field,
@@ -49,7 +50,7 @@ function fourFields(record: JsonRecord, field: string): CuatroCampos {
 			field,
 		});
 	}
-	return value.map((item: string) => item.trim()) as CuatroCampos;
+	return value.map((item: string) => item.trim()).filter((item: string) => item.length > 0) as CuatroCampos;
 }
 
 function materials(record: JsonRecord, fields: string[]): Record<string, number> {
@@ -101,21 +102,19 @@ function parseSalidaLocales(value: unknown): SalidaLocalesRequest {
 function parseSalidaForaneas(value: unknown): SalidaForaneaRequest {
 	const record = objectValue(value, 'body');
 	const base = salidaBase(record);
-	const materialesValue = materials(record, ['plastico', 'carton', 'bolsas', 'tambos', 'rollos', 'atados']);
-
+	const materialesValue = materials(record, ['carton', 'bolsas', 'rollos', 'atados']);
+	
 	return {
 		...base,
 		transportistaId: stringValue(record, 'transportistaId'),
 		materiales: {
-			plastico: materialesValue.plastico,
 			carton: materialesValue.carton,
 			bolsas: materialesValue.bolsas,
-			tambos: materialesValue.tambos,
 			rollos: materialesValue.rollos,
 			atados: materialesValue.atados,
 		},
-		placas: stringValue(record, 'placas'),
-		recibe: stringValue(record, 'recibe'),
+		placas: stringValue(record, 'placas', true),
+		recibe: stringValue(record, 'recibe', true),
 	};
 }
 
