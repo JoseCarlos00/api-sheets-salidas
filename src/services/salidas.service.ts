@@ -119,8 +119,8 @@ export async function registrarSalidaLocales(
 	return idempotently(request.requestId, request, 'locales', async () => {
 		const catalogos = await getCatalogos();
 		const tienda = activeTienda(catalogos, request.destinoClave);
-		const chofer = activeChofer(catalogos, request.choferId, 'Local');
-		const camion = activeRecord(catalogos.camiones, request.camionId, 'camión');
+		const chofer = request.choferId ? activeChofer(catalogos, request.choferId, 'Local') : undefined;
+		const camion = request.camionId ? activeRecord(catalogos.camiones, request.camionId, 'camión') : undefined;
 
 		const requiredHeaders = [
 			'FOLIO',
@@ -148,9 +148,9 @@ export async function registrarSalidaLocales(
 				FOLIO: folio,
 				TIENDA: tienda.nombre,
 				FECHA: request.fecha,
-				CHOFER: chofer.nombre,
+				CHOFER: chofer?.nombre ?? '',
 				AYUDANTE: request.ayudante,
-				CAMION: camion.nombre,
+				CAMION: camion?.nombre ?? '',
 				'CAJAS PLASTICO': asCell(request.materiales.plastico),
 				'CAJAS CARTON': asCell(request.materiales.carton),
 				BOLSAS: asCell(request.materiales.bolsas),
@@ -177,7 +177,7 @@ export async function registrarSalidaForaneas(
 	return idempotently(request.requestId, request, 'foraneas', async () => {
 		const catalogos = await getCatalogos();
 		const tienda = activeTienda(catalogos, request.destinoClave);
-		const chofer = activeChofer(catalogos, request.choferId, 'Foranea');
+		const chofer = request.choferId ? activeChofer(catalogos, request.choferId, 'Foranea') : undefined;
 		const transportista: Transportista = activeRecord(
 			catalogos.transportistas,
 			request.transportistaId,
@@ -209,7 +209,7 @@ export async function registrarSalidaForaneas(
 				TRANSPORTISTA: transportista.nombre,
 				TIENDA: tienda.nombre,
 				FECHA: request.fecha,
-				CHOFER: chofer.nombre,
+				CHOFER: chofer?.nombre ?? '',
 				'CAJAS CARTON': asCell(request.materiales.carton),
 				BOLSAS: asCell(request.materiales.bolsas),
 				ROLLOS: asCell(request.materiales.rollos),

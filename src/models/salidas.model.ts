@@ -3,7 +3,7 @@ import { TipoSalida } from './folios.model.js';
 export interface SalidaBase {
 	requestId: string;
 	fecha: string; // YYYY-MM-DD
-	choferId: string;
+	choferId?: string;
 }
 
 export type CuatroCampos = string[];
@@ -40,7 +40,7 @@ export interface SalidaRegistradaResponse {
 
 export interface SalidaLocalesRequest extends SalidaBase {
 	destinoClave: string;
-	camionId: string;
+	camionId?: string;
 	ayudante: string;
 
 	materiales: {

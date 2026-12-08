@@ -23,6 +23,17 @@ function stringValue(record: JsonRecord, field: string, allowEmpty = false): str
 	return value.trim();
 }
 
+function optionalStringValue(record: JsonRecord, field: string): string | undefined {
+	const value = record[field];
+	if (value === undefined) {
+		return undefined;
+	}
+	if (typeof value !== 'string') {
+		throw new AppError(400, 'VALIDATION_ERROR', `El campo ${field} debe ser texto.`, { field });
+	}
+	return value.trim() || undefined;
+}
+
 function numberValue(record: JsonRecord, field: string): number {
 	const value = record[field];
 	if (typeof value !== 'number' || !Number.isSafeInteger(value) || value < 0) {
@@ -69,7 +80,7 @@ function salidaBase(record: JsonRecord) {
 	return {
 		requestId,
 		fecha: dateValue(record),
-		choferId: stringValue(record, 'choferId'),
+		choferId: optionalStringValue(record, 'choferId'),
 		destinoClave: stringValue(record, 'destinoClave'),
 		sobres: fourFields(record, 'sobres'),
 		traslados: fourFields(record, 'traslados'),
@@ -86,7 +97,7 @@ function parseSalidaLocales(value: unknown): SalidaLocalesRequest {
 
 	return {
 		...base,
-		camionId: stringValue(record, 'camionId'),
+		camionId: optionalStringValue(record, 'camionId'),
 		ayudante: stringValue(record, 'ayudante', true),
 		materiales: {
 			plastico: materialesValue.plastico,
