@@ -6,17 +6,15 @@ export interface SalidaBase {
 	choferId: string;
 }
 
-export type CuatroCampos = [string, string, string, string];
+export type CuatroCampos = string[];
 
 export interface SalidaForaneaRequest extends SalidaBase {
 	transportistaId: string;
 	destinoClave: string;
 
 	materiales: {
-		plastico: number;
 		carton: number;
 		bolsas: number;
-		tambos: number;
 		rollos: number;
 		atados: number;
 	};
