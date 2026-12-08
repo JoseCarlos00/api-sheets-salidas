@@ -45,7 +45,7 @@ function activeTienda(catalogos: CatalogosResponse, clave: string): Tienda {
 	return tienda;
 }
 
-function activeChofer(catalogos: CatalogosResponse, id: string, tipo: 'Locales' | 'Foraneas'): Chofer {
+function activeChofer(catalogos: CatalogosResponse, id: string, tipo: 'Local' | 'Foranea'): Chofer {
 	const chofer = activeRecord(catalogos.choferes, id, 'chofer');
 	if (chofer.tipo !== tipo) {
 		throw new AppError(400, 'INVALID_SELECTION', `El chofer seleccionado no está habilitado para ${tipo}.`);
@@ -119,14 +119,16 @@ export async function registrarSalidaLocales(
 	return idempotently(request.requestId, request, 'locales', async () => {
 		const catalogos = await getCatalogos();
 		const tienda = activeTienda(catalogos, request.destinoClave);
-		const chofer = activeChofer(catalogos, request.choferId, 'Locales');
-		activeRecord(catalogos.camiones, request.camionId, 'camión');
+		const chofer = activeChofer(catalogos, request.choferId, 'Local');
+		const camion = activeRecord(catalogos.camiones, request.camionId, 'camión');
+
 		const requiredHeaders = [
 			'FOLIO',
 			'TIENDA',
 			'FECHA',
 			'CHOFER',
 			'AYUDANTE',
+			'CAMION',
 			'CAJAS PLASTICO',
 			'CAJAS CARTON',
 			'BOLSAS',
@@ -135,7 +137,6 @@ export async function registrarSalidaLocales(
 			'TRASLADOS',
 			'PEDIDOS CLIENTES',
 			'PAPELERIA',
-			'NOMINA',
 			'TOTAL DE BULTOS',
 			'NOTAS',
 			'MARCHAMO',
@@ -149,6 +150,7 @@ export async function registrarSalidaLocales(
 				FECHA: request.fecha,
 				CHOFER: chofer.nombre,
 				AYUDANTE: request.ayudante,
+				CAMION: camion.nombre,
 				'CAJAS PLASTICO': asCell(request.materiales.plastico),
 				'CAJAS CARTON': asCell(request.materiales.carton),
 				BOLSAS: asCell(request.materiales.bolsas),
@@ -159,7 +161,6 @@ export async function registrarSalidaLocales(
 				TRASLADOS: joinFields(request.traslados),
 				'PEDIDOS CLIENTES': joinFields(request.pedidos),
 				PAPELERIA: joinFields(request.papeleria),
-				NOMINA: asCell(request.nomina),
 				'TOTAL DE BULTOS': asCell(request.bultos),
 				NOTAS: request.notas,
 				MARCHAMO: request.marchamo,
@@ -176,7 +177,7 @@ export async function registrarSalidaForaneas(
 	return idempotently(request.requestId, request, 'foraneas', async () => {
 		const catalogos = await getCatalogos();
 		const tienda = activeTienda(catalogos, request.destinoClave);
-		const chofer = activeChofer(catalogos, request.choferId, 'Foraneas');
+		const chofer = activeChofer(catalogos, request.choferId, 'Foranea');
 		const transportista: Transportista = activeRecord(
 			catalogos.transportistas,
 			request.transportistaId,

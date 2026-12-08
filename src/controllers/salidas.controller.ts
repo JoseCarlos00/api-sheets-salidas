@@ -82,10 +82,6 @@ function parseSalidaLocales(value: unknown): SalidaLocalesRequest {
 	const record = objectValue(value, 'body');
 	const base = salidaBase(record);
 	const materialesValue = materials(record, ['plastico', 'carton', 'bolsas', 'atados']);
-	const nomina = record.nomina;
-	if (typeof nomina !== 'boolean') {
-		throw new AppError(400, 'VALIDATION_ERROR', 'El campo nomina debe ser booleano.', { field: 'nomina' });
-	}
 
 	return {
 		...base,
@@ -97,7 +93,6 @@ function parseSalidaLocales(value: unknown): SalidaLocalesRequest {
 			bolsas: materialesValue.bolsas,
 			atados: materialesValue.atados,
 		},
-		nomina,
 		notas: stringValue(record, 'notas', true),
 		marchamo: stringValue(record, 'marchamo', true),
 	};

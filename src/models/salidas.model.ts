@@ -57,7 +57,6 @@ export interface SalidaLocalesRequest extends SalidaBase {
 	pedidos: CuatroCampos;
 	papeleria: CuatroCampos;
 
-	nomina: boolean;
 	bultos: number;
 	notas: string;
 	marchamo: string;
